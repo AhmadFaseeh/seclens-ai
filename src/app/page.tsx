@@ -10,6 +10,7 @@ import {
   GitCompareArrows,
   Globe,
   KeyRound,
+  Palette,
   Search,
   ShieldAlert,
   ShieldCheck,
@@ -35,19 +36,27 @@ interface ScanMeta {
   securityScore: number;
 }
 
-const SEVERITY_BADGE: Record<Severity, string> = {
-  critical: "bg-white text-black border-white font-bold",
-  high: "bg-neutral-200 text-black border-neutral-200 font-semibold",
-  medium: "bg-neutral-800 text-white border-neutral-500",
-  low: "bg-neutral-900 text-neutral-300 border-neutral-700",
-  info: "bg-black text-neutral-400 border-neutral-800",
+type ThemeId = "emerald" | "violet" | "cobalt";
+
+const THEMES: Array<{ id: ThemeId; label: string; dot: string }> = [
+  { id: "emerald", label: "Cyber Emerald", dot: "#10b981" },
+  { id: "violet", label: "Arc Violet", dot: "#8b5cf6" },
+  { id: "cobalt", label: "Cobalt Studio", dot: "#3b82f6" },
+];
+
+const SEVERITY_STYLE: Record<Severity, { color: string; bg: string; border: string }> = {
+  critical: { color: "var(--critical)", bg: "rgba(239, 68, 68, 0.14)", border: "rgba(239, 68, 68, 0.45)" },
+  high: { color: "var(--high)", bg: "rgba(249, 115, 22, 0.14)", border: "rgba(249, 115, 22, 0.45)" },
+  medium: { color: "var(--medium)", bg: "rgba(245, 158, 11, 0.14)", border: "rgba(245, 158, 11, 0.45)" },
+  low: { color: "var(--low)", bg: "rgba(56, 189, 248, 0.14)", border: "rgba(56, 189, 248, 0.45)" },
+  info: { color: "var(--muted)", bg: "rgba(148, 163, 184, 0.12)", border: "rgba(148, 163, 184, 0.35)" },
 };
 
-const METHOD_BADGE: Record<string, string> = {
-  GET: "text-white bg-neutral-900 border-neutral-600",
-  POST: "text-black bg-white border-white",
-  PUT: "text-white bg-neutral-800 border-neutral-500",
-  DELETE: "text-neutral-200 bg-neutral-900 border-neutral-500",
+const METHOD_STYLE: Record<string, string> = {
+  GET: "text-emerald-300 bg-emerald-500/15 border-emerald-500/40",
+  POST: "text-sky-300 bg-sky-500/15 border-sky-500/40",
+  PUT: "text-amber-300 bg-amber-500/15 border-amber-500/40",
+  DELETE: "text-rose-300 bg-rose-500/15 border-rose-500/40",
 };
 
 function formatPrettyBody(raw: string | undefined): string {
@@ -60,6 +69,7 @@ function formatPrettyBody(raw: string | undefined): string {
 }
 
 export default function HomePage() {
+  const [theme, setTheme] = useState<ThemeId>("emerald");
   const [report, setReport] = useState<ScanReport | null>(null);
   const [recentScans, setRecentScans] = useState<ScanMeta[]>([]);
   const [selectedTxId, setSelectedTxId] = useState<string | null>(null);
@@ -87,6 +97,10 @@ export default function HomePage() {
   const [loading, setLoading] = useState(false);
   const [remediating, setRemediating] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    document.documentElement.setAttribute("data-theme", theme);
+  }, [theme]);
 
   async function refreshScanList() {
     try {
@@ -335,19 +349,57 @@ export default function HomePage() {
   }, [activeTx]);
 
   return (
-    <main className="max-w-[1440px] mx-auto px-4 sm:px-6 py-5 space-y-5 bg-black text-white">
+    <main className="max-w-[1440px] mx-auto px-4 sm:px-6 py-5 space-y-5">
       {/* Top Bar */}
-      <header className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-4 border-b border-neutral-800">
+      <header
+        className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-4 border-b"
+        style={{ borderColor: "var(--border)" }}
+      >
         <div>
-          <div className="inline-flex items-center gap-2 text-xs font-medium text-neutral-200 bg-neutral-950 border border-neutral-700 px-2.5 py-1 rounded-[4px]">
-            <ShieldCheck className="w-3.5 h-3.5 text-white" />
-            HTTP Traffic Workbench · Deterministic OWASP + AI
+          <div
+            className="inline-flex items-center gap-2 text-xs font-medium px-2.5 py-1 rounded-[4px] border"
+            style={{
+              color: "var(--primary)",
+              backgroundColor: "var(--surface)",
+              borderColor: "var(--border)",
+            }}
+          >
+            <ShieldCheck className="w-3.5 h-3.5" />
+            HTTP Traffic Workbench · Deterministic OWASP + Gemini AI
           </div>
-          <h1 className="text-2xl font-bold tracking-tight mt-1.5 text-white">SecLens AI</h1>
+          <h1 className="text-2xl font-bold tracking-tight mt-1.5" style={{ color: "var(--fg)" }}>
+            SecLens AI
+          </h1>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-[4px] text-xs sm:text-sm font-medium bg-white hover:bg-neutral-200 text-black cursor-pointer transition">
+          {/* Open-Design Palette Switcher */}
+          <div
+            className="flex items-center gap-1 p-1 rounded-[4px] border text-xs"
+            style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)" }}
+          >
+            <Palette className="w-3.5 h-3.5 mx-1.5" style={{ color: "var(--muted)" }} />
+            {THEMES.map((t) => (
+              <button
+                key={t.id}
+                onClick={() => setTheme(t.id)}
+                className="inline-flex items-center gap-1.5 px-2 py-1 rounded-[4px] font-medium transition"
+                style={{
+                  backgroundColor: theme === t.id ? "var(--surface-elevated)" : "transparent",
+                  color: theme === t.id ? "var(--fg)" : "var(--muted)",
+                  border: theme === t.id ? "1px solid var(--border)" : "1px solid transparent",
+                }}
+              >
+                <span className="w-2 h-2 rounded-[4px]" style={{ backgroundColor: t.dot }} />
+                {t.label}
+              </button>
+            ))}
+          </div>
+
+          <label
+            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-[4px] text-xs sm:text-sm font-semibold cursor-pointer transition"
+            style={{ backgroundColor: "var(--primary)", color: "var(--primary-fg)" }}
+          >
             <Upload className="w-4 h-4" />
             Upload .har
             <input
@@ -364,9 +416,14 @@ export default function HomePage() {
           {recentScans.length >= 2 && (
             <button
               onClick={() => setDiffOpen((v) => !v)}
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-[4px] text-xs sm:text-sm font-medium bg-neutral-950 hover:bg-neutral-900 border border-neutral-700 text-white transition"
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-[4px] text-xs sm:text-sm font-medium border transition"
+              style={{
+                backgroundColor: "var(--surface)",
+                borderColor: "var(--border)",
+                color: "var(--fg)",
+              }}
             >
-              <GitCompareArrows className="w-4 h-4 text-white" />
+              <GitCompareArrows className="w-4 h-4" style={{ color: "var(--accent)" }} />
               Compare Scans
             </button>
           )}
@@ -374,9 +431,14 @@ export default function HomePage() {
           {report && (
             <button
               onClick={exportMarkdownReport}
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-[4px] text-xs sm:text-sm font-medium bg-neutral-950 hover:bg-neutral-900 border border-neutral-700 text-white transition"
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-[4px] text-xs sm:text-sm font-medium border transition"
+              style={{
+                backgroundColor: "var(--surface)",
+                borderColor: "var(--border)",
+                color: "var(--fg)",
+              }}
             >
-              <Download className="w-4 h-4" />
+              <Download className="w-4 h-4" style={{ color: "var(--accent)" }} />
               Export Report
             </button>
           )}
@@ -384,40 +446,59 @@ export default function HomePage() {
       </header>
 
       {error && (
-        <div className="p-3 rounded-[4px] bg-neutral-950 border border-white text-white text-xs sm:text-sm flex items-center gap-2">
-          <AlertTriangle className="w-4 h-4 shrink-0 text-white" />
+        <div
+          className="p-3 rounded-[4px] border text-xs sm:text-sm flex items-center gap-2"
+          style={{
+            backgroundColor: "rgba(239, 68, 68, 0.12)",
+            borderColor: "rgba(239, 68, 68, 0.45)",
+            color: "var(--critical)",
+          }}
+        >
+          <AlertTriangle className="w-4 h-4 shrink-0" />
           <span>{error}</span>
         </div>
       )}
 
-      {/* Acquisition Bar: Live Probe / cURL / Raw + Saved Scans */}
+      {/* Acquisition Bar */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-4">
-        <div className="lg:col-span-8 bg-neutral-950 border border-neutral-800 rounded-[4px] p-4 space-y-3">
+        <div
+          className="lg:col-span-8 border rounded-[4px] p-4 space-y-3"
+          style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)" }}
+        >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex rounded-[4px] bg-black border border-neutral-800 p-0.5 text-xs">
+            <div
+              className="flex rounded-[4px] border p-0.5 text-xs"
+              style={{ backgroundColor: "var(--bg-base)", borderColor: "var(--border)" }}
+            >
               <button
                 onClick={() => setInputMode("live")}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[4px] font-medium ${
-                  inputMode === "live" ? "bg-white text-black" : "text-neutral-400 hover:text-white"
-                }`}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[4px] font-medium transition"
+                style={{
+                  backgroundColor: inputMode === "live" ? "var(--accent)" : "transparent",
+                  color: inputMode === "live" ? "#041019" : "var(--muted)",
+                }}
               >
                 <Globe className="w-3.5 h-3.5" />
                 Live URL Probe
               </button>
               <button
                 onClick={() => setInputMode("curl")}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[4px] font-medium ${
-                  inputMode === "curl" ? "bg-white text-black" : "text-neutral-400 hover:text-white"
-                }`}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[4px] font-medium transition"
+                style={{
+                  backgroundColor: inputMode === "curl" ? "var(--accent)" : "transparent",
+                  color: inputMode === "curl" ? "#041019" : "var(--muted)",
+                }}
               >
                 <Terminal className="w-3.5 h-3.5" />
                 Import cURL
               </button>
               <button
                 onClick={() => setInputMode("raw")}
-                className={`px-3 py-1.5 rounded-[4px] font-medium ${
-                  inputMode === "raw" ? "bg-white text-black" : "text-neutral-400 hover:text-white"
-                }`}
+                className="px-3 py-1.5 rounded-[4px] font-medium transition"
+                style={{
+                  backgroundColor: inputMode === "raw" ? "var(--accent)" : "transparent",
+                  color: inputMode === "raw" ? "#041019" : "var(--muted)",
+                }}
               >
                 Raw Snippet
               </button>
@@ -426,7 +507,8 @@ export default function HomePage() {
             <button
               onClick={() => void handleAnalyzeAction()}
               disabled={loading}
-              className="text-xs px-3.5 py-1.5 rounded-[4px] bg-white hover:bg-neutral-200 text-black font-semibold disabled:opacity-50"
+              className="text-xs px-3.5 py-1.5 rounded-[4px] font-semibold disabled:opacity-50 transition"
+              style={{ backgroundColor: "var(--accent)", color: "#041019" }}
             >
               {loading ? "Scanning..." : "Run Security Scan"}
             </button>
@@ -439,14 +521,18 @@ export default function HomePage() {
                 onChange={(e) => setCurlText(e.target.value)}
                 rows={3}
                 placeholder="Paste cURL from Chrome/Edge DevTools (Copy as cURL)..."
-                className="w-full bg-black border border-neutral-800 rounded-[4px] px-3 py-2 text-xs font-mono text-white placeholder:text-neutral-500"
+                className="w-full border rounded-[4px] px-3 py-2 text-xs font-mono focus:outline-none"
+                style={{
+                  backgroundColor: "var(--bg-base)",
+                  borderColor: "var(--border)",
+                  color: "var(--fg)",
+                }}
               />
-              <label className="inline-flex items-center gap-2 text-xs text-neutral-300 cursor-pointer">
+              <label className="inline-flex items-center gap-2 text-xs cursor-pointer" style={{ color: "var(--muted)" }}>
                 <input
                   type="checkbox"
                   checked={curlProbeLive}
                   onChange={(e) => setCurlProbeLive(e.target.checked)}
-                  className="accent-white"
                 />
                 Execute SSRF-protected live HTTP probe to inspect actual server response headers &amp; cookies
               </label>
@@ -457,7 +543,12 @@ export default function HomePage() {
                 <select
                   value={liveMethod}
                   onChange={(e) => setLiveMethod(e.target.value)}
-                  className="bg-black border border-neutral-800 rounded-[4px] px-3 py-2 text-xs text-white"
+                  className="border rounded-[4px] px-3 py-2 text-xs"
+                  style={{
+                    backgroundColor: "var(--bg-base)",
+                    borderColor: "var(--border)",
+                    color: "var(--fg)",
+                  }}
                 >
                   <option>GET</option>
                   <option>POST</option>
@@ -468,7 +559,12 @@ export default function HomePage() {
                   value={liveUrl}
                   onChange={(e) => setLiveUrl(e.target.value)}
                   placeholder="https://your-target-api.com/endpoint"
-                  className="sm:col-span-4 bg-black border border-neutral-800 rounded-[4px] px-3 py-2 text-xs font-mono text-white placeholder:text-neutral-500"
+                  className="sm:col-span-4 border rounded-[4px] px-3 py-2 text-xs font-mono focus:outline-none"
+                  style={{
+                    backgroundColor: "var(--bg-base)",
+                    borderColor: "var(--border)",
+                    color: "var(--fg)",
+                  }}
                 />
               </div>
               {inputMode === "raw" && (
@@ -477,17 +573,25 @@ export default function HomePage() {
                   onChange={(e) => setRawRespHeaders(e.target.value)}
                   rows={2}
                   placeholder="Paste response headers (Header: Value)"
-                  className="w-full bg-black border border-neutral-800 rounded-[4px] px-3 py-2 text-xs font-mono text-white placeholder:text-neutral-500"
+                  className="w-full border rounded-[4px] px-3 py-2 text-xs font-mono focus:outline-none"
+                  style={{
+                    backgroundColor: "var(--bg-base)",
+                    borderColor: "var(--border)",
+                    color: "var(--fg)",
+                  }}
                 />
               )}
             </div>
           )}
         </div>
 
-        <div className="lg:col-span-4 bg-neutral-950 border border-neutral-800 rounded-[4px] p-4 space-y-2">
-          <h2 className="text-sm font-semibold text-white">Saved Scans ({recentScans.length})</h2>
+        <div
+          className="lg:col-span-4 border rounded-[4px] p-4 space-y-2"
+          style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)" }}
+        >
+          <h2 className="text-sm font-semibold">Saved Scans ({recentScans.length})</h2>
           {recentScans.length === 0 ? (
-            <p className="text-xs text-neutral-500">
+            <p className="text-xs" style={{ color: "var(--muted)" }}>
               Upload a .har file, paste cURL, or probe a live HTTPS URL to store a scan.
             </p>
           ) : (
@@ -496,14 +600,16 @@ export default function HomePage() {
                 <button
                   key={s.scanId}
                   onClick={() => void loadSavedScan(s.scanId)}
-                  className={`w-full text-left p-2 rounded-[4px] border flex items-center justify-between text-xs transition ${
-                    report?.scanId === s.scanId
-                      ? "bg-neutral-900 border-white text-white"
-                      : "bg-black hover:bg-neutral-900 border-neutral-800 text-neutral-300"
-                  }`}
+                  className="w-full text-left p-2 rounded-[4px] border flex items-center justify-between text-xs transition"
+                  style={{
+                    backgroundColor:
+                      report?.scanId === s.scanId ? "var(--surface-elevated)" : "var(--bg-base)",
+                    borderColor: report?.scanId === s.scanId ? "var(--accent)" : "var(--border)",
+                    color: "var(--fg)",
+                  }}
                 >
                   <span className="truncate font-medium">{s.sourceName}</span>
-                  <span className="text-neutral-400 tabular-nums shrink-0 ml-2">
+                  <span className="tabular-nums shrink-0 ml-2" style={{ color: "var(--accent)" }}>
                     {s.securityScore}/100 · {s.totalFindings} issues
                   </span>
                 </button>
@@ -515,17 +621,25 @@ export default function HomePage() {
 
       {/* Scan Diff Drawer */}
       {diffOpen && recentScans.length >= 2 && (
-        <section className="bg-neutral-950 border border-neutral-600 rounded-[4px] p-4 space-y-3">
+        <section
+          className="border rounded-[4px] p-4 space-y-3"
+          style={{ backgroundColor: "var(--surface)", borderColor: "var(--accent)" }}
+        >
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-sm font-semibold flex items-center gap-2 text-white">
-              <GitCompareArrows className="w-4 h-4" />
+            <h2 className="text-sm font-semibold flex items-center gap-2">
+              <GitCompareArrows className="w-4 h-4" style={{ color: "var(--accent)" }} />
               Scan Comparison (Baseline vs. Target)
             </h2>
             <div className="flex flex-wrap items-center gap-2 text-xs">
               <select
                 value={diffBaseId}
                 onChange={(e) => setDiffBaseId(e.target.value)}
-                className="bg-black border border-neutral-800 rounded-[4px] px-2.5 py-1.5 text-white"
+                className="border rounded-[4px] px-2.5 py-1.5"
+                style={{
+                  backgroundColor: "var(--bg-base)",
+                  borderColor: "var(--border)",
+                  color: "var(--fg)",
+                }}
               >
                 {recentScans.map((s) => (
                   <option key={s.scanId} value={s.scanId}>
@@ -536,7 +650,12 @@ export default function HomePage() {
               <select
                 value={diffTargetId}
                 onChange={(e) => setDiffTargetId(e.target.value)}
-                className="bg-black border border-neutral-800 rounded-[4px] px-2.5 py-1.5 text-white"
+                className="border rounded-[4px] px-2.5 py-1.5"
+                style={{
+                  backgroundColor: "var(--bg-base)",
+                  borderColor: "var(--border)",
+                  color: "var(--fg)",
+                }}
               >
                 {recentScans.map((s) => (
                   <option key={s.scanId} value={s.scanId}>
@@ -546,7 +665,8 @@ export default function HomePage() {
               </select>
               <button
                 onClick={() => void runScanDiff()}
-                className="px-3 py-1.5 rounded-[4px] bg-white hover:bg-neutral-200 text-black font-semibold"
+                className="px-3 py-1.5 rounded-[4px] font-semibold"
+                style={{ backgroundColor: "var(--accent)", color: "#041019" }}
               >
                 Compute Diff
               </button>
@@ -555,23 +675,23 @@ export default function HomePage() {
 
           {diffReport && (
             <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
-              <div className="p-3 rounded-[4px] bg-black border border-neutral-800">
-                <div className="text-neutral-400">Score Delta</div>
-                <div className="text-lg font-bold text-white mt-0.5">
+              <div className="p-3 rounded-[4px] border" style={{ backgroundColor: "var(--bg-base)", borderColor: "var(--border)" }}>
+                <div style={{ color: "var(--muted)" }}>Score Delta</div>
+                <div className="text-lg font-bold mt-0.5" style={{ color: diffReport.scoreDelta >= 0 ? "var(--success)" : "var(--critical)" }}>
                   {diffReport.scoreDelta >= 0 ? `+${diffReport.scoreDelta}` : diffReport.scoreDelta} pts
                 </div>
               </div>
-              <div className="p-3 rounded-[4px] bg-black border border-neutral-800">
-                <div className="text-neutral-400">Resolved Findings</div>
-                <div className="text-lg font-bold text-white mt-0.5">{diffReport.resolvedFindings.length}</div>
+              <div className="p-3 rounded-[4px] border" style={{ backgroundColor: "var(--bg-base)", borderColor: "var(--border)" }}>
+                <div style={{ color: "var(--muted)" }}>Resolved Findings</div>
+                <div className="text-lg font-bold mt-0.5" style={{ color: "var(--success)" }}>{diffReport.resolvedFindings.length}</div>
               </div>
-              <div className="p-3 rounded-[4px] bg-black border border-neutral-800">
-                <div className="text-neutral-400">New Regressions</div>
-                <div className="text-lg font-bold text-white mt-0.5">{diffReport.newFindings.length}</div>
+              <div className="p-3 rounded-[4px] border" style={{ backgroundColor: "var(--bg-base)", borderColor: "var(--border)" }}>
+                <div style={{ color: "var(--muted)" }}>New Regressions</div>
+                <div className="text-lg font-bold mt-0.5" style={{ color: "var(--critical)" }}>{diffReport.newFindings.length}</div>
               </div>
-              <div className="p-3 rounded-[4px] bg-black border border-neutral-800">
-                <div className="text-neutral-400">Persisting</div>
-                <div className="text-lg font-bold text-neutral-300 mt-0.5">{diffReport.persistingFindings.length}</div>
+              <div className="p-3 rounded-[4px] border" style={{ backgroundColor: "var(--bg-base)", borderColor: "var(--border)" }}>
+                <div style={{ color: "var(--muted)" }}>Persisting</div>
+                <div className="text-lg font-bold mt-0.5" style={{ color: "var(--medium)" }}>{diffReport.persistingFindings.length}</div>
               </div>
             </div>
           )}
@@ -582,73 +702,90 @@ export default function HomePage() {
       {report && (
         <>
           <section className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-            <div className="bg-neutral-950 border border-neutral-800 rounded-[4px] p-3">
-              <div className="text-xs text-neutral-400">Security Score</div>
-              <div className="text-xl font-bold tabular-nums text-white mt-0.5">{report.summary.securityScore}/100</div>
+            <div className="border rounded-[4px] p-3" style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)" }}>
+              <div className="text-xs" style={{ color: "var(--muted)" }}>Security Score</div>
+              <div className="text-xl font-bold tabular-nums mt-0.5" style={{ color: "var(--primary)" }}>
+                {report.summary.securityScore}/100
+              </div>
             </div>
-            <div className="bg-neutral-950 border border-neutral-800 rounded-[4px] p-3">
-              <div className="text-xs text-neutral-400">Requests</div>
-              <div className="text-xl font-bold tabular-nums text-white mt-0.5">{report.summary.totalRequests}</div>
+            <div className="border rounded-[4px] p-3" style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)" }}>
+              <div className="text-xs" style={{ color: "var(--muted)" }}>Requests</div>
+              <div className="text-xl font-bold tabular-nums mt-0.5" style={{ color: "var(--accent)" }}>
+                {report.summary.totalRequests}
+              </div>
             </div>
-            <div className="bg-neutral-950 border border-neutral-800 rounded-[4px] p-3">
-              <div className="text-xs text-neutral-400">Critical / High</div>
-              <div className="text-xl font-bold tabular-nums text-white mt-0.5">
+            <div className="border rounded-[4px] p-3" style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)" }}>
+              <div className="text-xs" style={{ color: "var(--muted)" }}>Critical / High</div>
+              <div className="text-xl font-bold tabular-nums mt-0.5" style={{ color: "var(--critical)" }}>
                 {report.summary.bySeverity.critical + report.summary.bySeverity.high}
               </div>
             </div>
-            <div className="bg-neutral-950 border border-neutral-800 rounded-[4px] p-3">
-              <div className="text-xs text-neutral-400">Medium / Low</div>
-              <div className="text-xl font-bold tabular-nums text-neutral-200 mt-0.5">
+            <div className="border rounded-[4px] p-3" style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)" }}>
+              <div className="text-xs" style={{ color: "var(--muted)" }}>Medium / Low</div>
+              <div className="text-xl font-bold tabular-nums mt-0.5" style={{ color: "var(--medium)" }}>
                 {report.summary.bySeverity.medium + report.summary.bySeverity.low}
               </div>
             </div>
-            <div className="bg-neutral-950 border border-neutral-800 rounded-[4px] p-3">
-              <div className="text-xs text-neutral-400">Total Findings</div>
-              <div className="text-xl font-bold tabular-nums text-white mt-0.5">{report.summary.totalFindings}</div>
+            <div className="border rounded-[4px] p-3" style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)" }}>
+              <div className="text-xs" style={{ color: "var(--muted)" }}>Total Findings</div>
+              <div className="text-xl font-bold tabular-nums mt-0.5">{report.summary.totalFindings}</div>
             </div>
           </section>
 
           <section className="grid grid-cols-1 lg:grid-cols-12 gap-4">
             {/* PANE 1: Filterable Traffic List */}
-            <div className="lg:col-span-3 bg-neutral-950 border border-neutral-800 rounded-[4px] p-3 space-y-2.5">
+            <div
+              className="lg:col-span-3 border rounded-[4px] p-3 space-y-2.5"
+              style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)" }}
+            >
               <div className="relative">
-                <Search className="w-3.5 h-3.5 text-neutral-400 absolute left-2.5 top-2.5" />
+                <Search className="w-3.5 h-3.5 absolute left-2.5 top-2.5" style={{ color: "var(--muted)" }} />
                 <input
                   value={trafficSearch}
                   onChange={(e) => setTrafficSearch(e.target.value)}
                   placeholder="Filter URL / status..."
-                  className="w-full bg-black border border-neutral-800 rounded-[4px] pl-8 pr-2.5 py-1.5 text-xs text-white placeholder:text-neutral-500"
+                  className="w-full border rounded-[4px] pl-8 pr-2.5 py-1.5 text-xs focus:outline-none"
+                  style={{
+                    backgroundColor: "var(--bg-base)",
+                    borderColor: "var(--border)",
+                    color: "var(--fg)",
+                  }}
                 />
               </div>
 
               <div className="space-y-1.5 max-h-[540px] overflow-y-auto">
                 {filteredTransactions.map((tx) => {
                   const issueCount = findingsPerTx.get(tx.id) ?? 0;
+                  const active = selectedTxId === tx.id;
                   return (
                     <button
                       key={tx.id}
                       onClick={() => setSelectedTxId(tx.id)}
-                      className={`w-full text-left p-2.5 rounded-[4px] border text-xs transition ${
-                        selectedTxId === tx.id
-                          ? "bg-neutral-900 border-white"
-                          : "bg-black border-neutral-800 hover:border-neutral-600"
-                      }`}
+                      className="w-full text-left p-2.5 rounded-[4px] border text-xs transition"
+                      style={{
+                        backgroundColor: active ? "var(--surface-elevated)" : "var(--bg-base)",
+                        borderColor: active ? "var(--accent)" : "var(--border)",
+                      }}
                     >
                       <div className="flex items-center justify-between gap-1.5">
                         <span
                           className={`px-1.5 py-0.5 rounded-[4px] border text-[10px] font-semibold ${
-                            METHOD_BADGE[tx.method] ?? "text-white bg-neutral-900 border-neutral-700"
+                            METHOD_STYLE[tx.method] ?? "text-slate-200 bg-slate-800 border-slate-700"
                           }`}
                         >
                           {tx.method}
                         </span>
-                        <span className="text-neutral-400 tabular-nums">{tx.status} · {tx.durationMs}ms</span>
+                        <span className="tabular-nums" style={{ color: "var(--muted)" }}>
+                          {tx.status} · {tx.durationMs}ms
+                        </span>
                       </div>
-                      <div className="font-mono text-white truncate mt-1.5">{tx.path}</div>
-                      <div className="flex items-center justify-between text-[11px] text-neutral-500 mt-1">
-                        <span className="truncate">{tx.origin}</span>
+                      <div className="font-mono truncate mt-1.5">{tx.path}</div>
+                      <div className="flex items-center justify-between text-[11px] mt-1">
+                        <span className="truncate" style={{ color: "var(--muted)" }}>{tx.origin}</span>
                         {issueCount > 0 && (
-                          <span className="text-neutral-200 font-medium shrink-0 ml-1">{issueCount} issues</span>
+                          <span className="font-medium shrink-0 ml-1" style={{ color: "var(--medium)" }}>
+                            {issueCount} issues
+                          </span>
                         )}
                       </div>
                     </button>
@@ -658,11 +795,17 @@ export default function HomePage() {
             </div>
 
             {/* PANE 2: Tabbed Request/Response Inspector */}
-            <div className="lg:col-span-5 bg-neutral-950 border border-neutral-800 rounded-[4px] p-4 space-y-3">
+            <div
+              className="lg:col-span-5 border rounded-[4px] p-4 space-y-3"
+              style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)" }}
+            >
               {activeTx ? (
                 <>
-                  <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-neutral-800">
-                    <div className="text-xs font-mono text-white break-all">
+                  <div
+                    className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b"
+                    style={{ borderColor: "var(--border)" }}
+                  >
+                    <div className="text-xs font-mono break-all" style={{ color: "var(--accent)" }}>
                       {activeTx.method} {activeTx.url}
                     </div>
                     <div className="flex gap-1 text-xs">
@@ -670,11 +813,12 @@ export default function HomePage() {
                         <button
                           key={t}
                           onClick={() => setInspectorTab(t)}
-                          className={`px-2.5 py-1 rounded-[4px] capitalize ${
-                            inspectorTab === t
-                              ? "bg-white text-black font-semibold"
-                              : "text-neutral-400 hover:text-white border border-transparent hover:border-neutral-800"
-                          }`}
+                          className="px-2.5 py-1 rounded-[4px] capitalize font-medium transition"
+                          style={{
+                            backgroundColor: inspectorTab === t ? "var(--surface-elevated)" : "transparent",
+                            color: inspectorTab === t ? "var(--fg)" : "var(--muted)",
+                            border: inspectorTab === t ? "1px solid var(--border)" : "1px solid transparent",
+                          }}
                         >
                           {t === "jwt" ? `JWT (${activeTx.decodedJwts.length})` : t}
                         </button>
@@ -685,36 +829,40 @@ export default function HomePage() {
                   {inspectorTab === "headers" && (
                     <div className="space-y-3 max-h-[480px] overflow-y-auto text-xs">
                       <div>
-                        <div className="font-semibold text-neutral-200 mb-1.5">
+                        <div className="font-semibold mb-1.5">
                           Response Headers ({activeTx.responseHeaders.length})
                         </div>
-                        <div className="rounded-[4px] border border-neutral-800 overflow-hidden">
+                        <div className="rounded-[4px] border overflow-hidden" style={{ borderColor: "var(--border)" }}>
                           {activeTx.responseHeaders.map((h, i) => (
                             <div
                               key={i}
-                              className="grid grid-cols-3 gap-2 px-2.5 py-1.5 border-b border-neutral-800/80 last:border-0 bg-black font-mono text-[11px]"
+                              className="grid grid-cols-3 gap-2 px-2.5 py-1.5 border-b last:border-0 font-mono text-[11px]"
+                              style={{ backgroundColor: "var(--bg-base)", borderColor: "var(--border)" }}
                             >
-                              <span className="text-white font-medium truncate">{h.name}</span>
-                              <span className="col-span-2 text-neutral-300 break-all">{h.value}</span>
+                              <span className="truncate font-medium" style={{ color: "var(--accent)" }}>{h.name}</span>
+                              <span className="col-span-2 break-all" style={{ color: "var(--fg)" }}>{h.value}</span>
                             </div>
                           ))}
                         </div>
                       </div>
                       <div>
-                        <div className="font-semibold text-neutral-200 mb-1.5">
+                        <div className="font-semibold mb-1.5">
                           Request Headers ({activeTx.requestHeaders.length})
                         </div>
-                        <div className="rounded-[4px] border border-neutral-800 overflow-hidden">
+                        <div className="rounded-[4px] border overflow-hidden" style={{ borderColor: "var(--border)" }}>
                           {activeTx.requestHeaders.length === 0 ? (
-                            <div className="p-2.5 text-neutral-500 bg-black">No request headers captured.</div>
+                            <div className="p-2.5" style={{ backgroundColor: "var(--bg-base)", color: "var(--muted)" }}>
+                              No request headers captured.
+                            </div>
                           ) : (
                             activeTx.requestHeaders.map((h, i) => (
                               <div
                                 key={i}
-                                className="grid grid-cols-3 gap-2 px-2.5 py-1.5 border-b border-neutral-800/80 last:border-0 bg-black font-mono text-[11px]"
+                                className="grid grid-cols-3 gap-2 px-2.5 py-1.5 border-b last:border-0 font-mono text-[11px]"
+                                style={{ backgroundColor: "var(--bg-base)", borderColor: "var(--border)" }}
                               >
-                                <span className="text-white font-medium truncate">{h.name}</span>
-                                <span className="col-span-2 text-neutral-300 break-all">{h.value}</span>
+                                <span className="truncate font-medium" style={{ color: "var(--primary)" }}>{h.name}</span>
+                                <span className="col-span-2 break-all" style={{ color: "var(--fg)" }}>{h.value}</span>
                               </div>
                             ))
                           )}
@@ -726,28 +874,28 @@ export default function HomePage() {
                   {inspectorTab === "cookies" && (
                     <div className="text-xs max-h-[480px] overflow-y-auto">
                       {parsedCookies.length === 0 ? (
-                        <p className="text-neutral-500">No Set-Cookie headers observed on this response.</p>
+                        <p style={{ color: "var(--muted)" }}>No Set-Cookie headers observed on this response.</p>
                       ) : (
                         <table className="w-full text-left border-collapse">
                           <thead>
-                            <tr className="border-b border-neutral-800 text-neutral-400">
+                            <tr className="border-b" style={{ borderColor: "var(--border)", color: "var(--muted)" }}>
                               <th className="py-2 pr-2">Cookie</th>
                               <th className="py-2 pr-2">HttpOnly</th>
                               <th className="py-2 pr-2">Secure</th>
                               <th className="py-2">SameSite</th>
                             </tr>
                           </thead>
-                          <tbody className="divide-y divide-neutral-800">
+                          <tbody>
                             {parsedCookies.map((c, idx) => (
-                              <tr key={idx}>
-                                <td className="py-2 pr-2 font-mono text-white">{c.name}</td>
-                                <td className={`py-2 pr-2 ${c.httpOnly ? "text-white font-medium" : "text-neutral-400"}`}>
+                              <tr key={idx} className="border-b last:border-0" style={{ borderColor: "var(--border)" }}>
+                                <td className="py-2 pr-2 font-mono">{c.name}</td>
+                                <td className="py-2 pr-2" style={{ color: c.httpOnly ? "var(--success)" : "var(--critical)" }}>
                                   {c.httpOnly ? "Yes" : "Missing"}
                                 </td>
-                                <td className={`py-2 pr-2 ${c.secure ? "text-white font-medium" : "text-neutral-400"}`}>
+                                <td className="py-2 pr-2" style={{ color: c.secure ? "var(--success)" : "var(--critical)" }}>
                                   {c.secure ? "Yes" : "Missing"}
                                 </td>
-                                <td className="py-2 text-neutral-300">{c.sameSite}</td>
+                                <td className="py-2">{c.sameSite}</td>
                               </tr>
                             ))}
                           </tbody>
@@ -759,15 +907,21 @@ export default function HomePage() {
                   {inspectorTab === "body" && (
                     <div className="space-y-3 max-h-[480px] overflow-y-auto text-xs">
                       <div>
-                        <div className="font-semibold text-neutral-200 mb-1">Response Body</div>
-                        <pre className="p-3 rounded-[4px] bg-black border border-neutral-800 font-mono text-[11px] overflow-x-auto text-neutral-200">
+                        <div className="font-semibold mb-1">Response Body</div>
+                        <pre
+                          className="p-3 rounded-[4px] border font-mono text-[11px] overflow-x-auto"
+                          style={{ backgroundColor: "var(--bg-base)", borderColor: "var(--border)", color: "var(--fg)" }}
+                        >
                           {formatPrettyBody(activeTx.responseBody)}
                         </pre>
                       </div>
                       {activeTx.requestBody && (
                         <div>
-                          <div className="font-semibold text-neutral-200 mb-1">Request Body</div>
-                          <pre className="p-3 rounded-[4px] bg-black border border-neutral-800 font-mono text-[11px] overflow-x-auto text-neutral-200">
+                          <div className="font-semibold mb-1">Request Body</div>
+                          <pre
+                            className="p-3 rounded-[4px] border font-mono text-[11px] overflow-x-auto"
+                            style={{ backgroundColor: "var(--bg-base)", borderColor: "var(--border)", color: "var(--fg)" }}
+                          >
                             {formatPrettyBody(activeTx.requestBody)}
                           </pre>
                         </div>
@@ -778,14 +932,15 @@ export default function HomePage() {
                   {inspectorTab === "jwt" && (
                     <div className="space-y-2 max-h-[480px] overflow-y-auto text-xs">
                       {activeTx.decodedJwts.length === 0 ? (
-                        <p className="text-neutral-500 flex items-center gap-1.5">
+                        <p className="flex items-center gap-1.5" style={{ color: "var(--muted)" }}>
                           <KeyRound className="w-3.5 h-3.5" /> No JWT tokens detected in this transaction.
                         </p>
                       ) : (
                         activeTx.decodedJwts.map((j, i) => (
                           <pre
                             key={i}
-                            className="p-3 rounded-[4px] bg-black border border-neutral-800 font-mono text-[11px] overflow-x-auto text-neutral-200"
+                            className="p-3 rounded-[4px] border font-mono text-[11px] overflow-x-auto"
+                            style={{ backgroundColor: "var(--bg-base)", borderColor: "var(--border)", color: "var(--fg)" }}
                           >
                             {JSON.stringify({ location: j.location, header: j.header, payload: j.payload, issues: j.issues }, null, 2)}
                           </pre>
@@ -795,16 +950,19 @@ export default function HomePage() {
                   )}
                 </>
               ) : (
-                <p className="text-xs text-neutral-500">Select a transaction on the left to inspect.</p>
+                <p className="text-xs" style={{ color: "var(--muted)" }}>Select a transaction on the left to inspect.</p>
               )}
             </div>
 
             {/* PANE 3: Findings + AI Remediation Patch */}
             <div className="lg:col-span-4 space-y-4">
-              <div className="bg-neutral-950 border border-neutral-800 rounded-[4px] p-4 space-y-3">
+              <div
+                className="border rounded-[4px] p-4 space-y-3"
+                style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)" }}
+              >
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="text-sm font-semibold flex items-center gap-2 text-white">
-                    <ShieldAlert className="w-4 h-4 text-white" />
+                  <h2 className="text-sm font-semibold flex items-center gap-2">
+                    <ShieldAlert className="w-4 h-4" style={{ color: "var(--high)" }} />
                     Findings ({filteredFindings.length})
                   </h2>
                   <div className="flex gap-1 text-[11px]">
@@ -812,11 +970,12 @@ export default function HomePage() {
                       <button
                         key={sev}
                         onClick={() => setSeverityFilter(sev)}
-                        className={`px-2 py-0.5 rounded-[4px] capitalize border ${
-                          severityFilter === sev
-                            ? "bg-white border-white text-black font-semibold"
-                            : "bg-black border-neutral-800 text-neutral-400 hover:text-white"
-                        }`}
+                        className="px-2 py-0.5 rounded-[4px] capitalize border transition"
+                        style={{
+                          backgroundColor: severityFilter === sev ? "var(--surface-elevated)" : "var(--bg-base)",
+                          borderColor: severityFilter === sev ? "var(--accent)" : "var(--border)",
+                          color: severityFilter === sev ? "var(--fg)" : "var(--muted)",
+                        }}
                       >
                         {sev}
                       </button>
@@ -826,51 +985,66 @@ export default function HomePage() {
 
                 <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
                   {filteredFindings.length === 0 ? (
-                    <div className="p-4 text-center text-xs text-neutral-400 flex flex-col items-center gap-1.5">
-                      <CheckCircle2 className="w-4 h-4 text-white" />
+                    <div className="p-4 text-center text-xs flex flex-col items-center gap-1.5" style={{ color: "var(--muted)" }}>
+                      <CheckCircle2 className="w-4 h-4" style={{ color: "var(--success)" }} />
                       No findings for this selection.
                     </div>
                   ) : (
-                    filteredFindings.map((f) => (
-                      <div
-                        key={f.id}
-                        onClick={() => setSelectedFinding(f)}
-                        className={`p-2.5 rounded-[4px] border cursor-pointer transition text-xs ${
-                          selectedFinding?.id === f.id
-                            ? "bg-neutral-900 border-white"
-                            : "bg-black border-neutral-800 hover:border-neutral-600"
-                        }`}
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <span className="font-medium text-white">{f.title}</span>
-                          <span className={`text-[10px] uppercase px-1.5 py-0.5 rounded-[4px] border shrink-0 ${SEVERITY_BADGE[f.severity]}`}>
-                            {f.severity}
-                          </span>
+                    filteredFindings.map((f) => {
+                      const sevStyle = SEVERITY_STYLE[f.severity];
+                      const active = selectedFinding?.id === f.id;
+                      return (
+                        <div
+                          key={f.id}
+                          onClick={() => setSelectedFinding(f)}
+                          className="p-2.5 rounded-[4px] border cursor-pointer transition text-xs"
+                          style={{
+                            backgroundColor: active ? "var(--surface-elevated)" : "var(--bg-base)",
+                            borderColor: active ? "var(--accent)" : "var(--border)",
+                          }}
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <span className="font-medium">{f.title}</span>
+                            <span
+                              className="text-[10px] uppercase px-1.5 py-0.5 rounded-[4px] border shrink-0 font-semibold"
+                              style={{
+                                color: sevStyle.color,
+                                backgroundColor: sevStyle.bg,
+                                borderColor: sevStyle.border,
+                              }}
+                            >
+                              {f.severity}
+                            </span>
+                          </div>
+                          <p className="mt-1" style={{ color: "var(--muted)" }}>{f.evidence}</p>
+                          <div className="mt-2 flex items-center justify-between">
+                            <span className="text-[10px]" style={{ color: "var(--muted)" }}>{f.ruleId}</span>
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                void handleGenerateFix(f, framework);
+                              }}
+                              className="inline-flex items-center gap-1 text-[11px] px-2.5 py-1 rounded-[4px] font-medium text-white transition"
+                              style={{ backgroundColor: "var(--ai)" }}
+                            >
+                              <Sparkles className="w-3 h-3" />
+                              Generate Fix
+                            </button>
+                          </div>
                         </div>
-                        <p className="text-neutral-400 mt-1">{f.evidence}</p>
-                        <div className="mt-2 flex items-center justify-between">
-                          <span className="text-[10px] text-neutral-500">{f.ruleId}</span>
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              void handleGenerateFix(f, framework);
-                            }}
-                            className="inline-flex items-center gap-1 text-[11px] px-2.5 py-1 rounded-[4px] bg-white hover:bg-neutral-200 text-black font-semibold"
-                          >
-                            <Sparkles className="w-3 h-3" />
-                            Generate Fix
-                          </button>
-                        </div>
-                      </div>
-                    ))
+                      );
+                    })
                   )}
                 </div>
               </div>
 
-              <div className="bg-neutral-950 border border-neutral-800 rounded-[4px] p-4 space-y-2.5">
+              <div
+                className="border rounded-[4px] p-4 space-y-2.5"
+                style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)" }}
+              >
                 <div className="flex items-center justify-between gap-2">
-                  <h2 className="text-sm font-semibold flex items-center gap-2 text-white">
-                    <Sparkles className="w-4 h-4 text-white" />
+                  <h2 className="text-sm font-semibold flex items-center gap-2">
+                    <Sparkles className="w-4 h-4" style={{ color: "var(--ai)" }} />
                     Remediation Patch
                   </h2>
                   <div className="flex items-center gap-1.5">
@@ -881,7 +1055,12 @@ export default function HomePage() {
                         setFramework(nextFw);
                         if (selectedFinding) void handleGenerateFix(selectedFinding, nextFw);
                       }}
-                      className="bg-black border border-neutral-800 rounded-[4px] px-2 py-1 text-xs text-white"
+                      className="border rounded-[4px] px-2 py-1 text-xs"
+                      style={{
+                        backgroundColor: "var(--bg-base)",
+                        borderColor: "var(--border)",
+                        color: "var(--fg)",
+                      }}
                     >
                       <option value="nextjs">Next.js</option>
                       <option value="express">Express</option>
@@ -890,29 +1069,41 @@ export default function HomePage() {
                     {remediation && (
                       <button
                         onClick={() => void copyPatchCode()}
-                        className="p-1.5 rounded-[4px] bg-black border border-neutral-800 hover:border-neutral-600 text-white"
+                        className="p-1.5 rounded-[4px] border"
+                        style={{
+                          backgroundColor: "var(--bg-base)",
+                          borderColor: "var(--border)",
+                          color: "var(--fg)",
+                        }}
                         title="Copy patch"
                       >
-                        {copiedPatch ? <Check className="w-3.5 h-3.5 text-white" /> : <Copy className="w-3.5 h-3.5" />}
+                        {copiedPatch ? <Check className="w-3.5 h-3.5" style={{ color: "var(--success)" }} /> : <Copy className="w-3.5 h-3.5" />}
                       </button>
                     )}
                   </div>
                 </div>
 
                 {remediating ? (
-                  <p className="text-xs text-neutral-400">Generating patch...</p>
+                  <p className="text-xs" style={{ color: "var(--muted)" }}>Generating patch...</p>
                 ) : remediation ? (
                   <div className="space-y-2 text-xs">
-                    <div className="text-neutral-400">
-                      Source: <span className="text-white font-medium">{remediation.mode}</span> ({remediation.model})
+                    <div style={{ color: "var(--muted)" }}>
+                      Source: <span className="font-medium" style={{ color: "var(--fg)" }}>{remediation.mode}</span> ({remediation.model})
                     </div>
-                    <p className="text-neutral-300 leading-relaxed">{remediation.explanation}</p>
-                    <pre className="p-2.5 rounded-[4px] bg-black border border-neutral-800 overflow-x-auto text-[11px] font-mono text-neutral-100">
+                    <p className="leading-relaxed">{remediation.explanation}</p>
+                    <pre
+                      className="p-2.5 rounded-[4px] border overflow-x-auto text-[11px] font-mono"
+                      style={{
+                        backgroundColor: "var(--bg-base)",
+                        borderColor: "var(--border)",
+                        color: "var(--success)",
+                      }}
+                    >
                       {remediation.codePatch}
                     </pre>
                   </div>
                 ) : (
-                  <p className="text-xs text-neutral-500">
+                  <p className="text-xs" style={{ color: "var(--muted)" }}>
                     Click &ldquo;Generate Fix&rdquo; on any finding to produce a copy-ready Next.js, Express, or Nginx patch.
                   </p>
                 )}
