@@ -1,5 +1,7 @@
 # SecLens AI — Web HTTP/API Traffic & HAR Security Analyzer
 
+**Live Demo:** https://seclens-ai.vercel.app/ · **Repository:** https://github.com/AhmadFaseeh/seclens-ai
+
 SecLens AI is a full-stack HTTP/API security workbench combining **deterministic OWASP passive rules** with **AI-assisted remediation patches** (Gemini API + optional Hugging Face Inference Router) and a multi-theme CSS token UI (`Cyber Emerald`, `Arc Violet`, `Cobalt Studio`).
 
 ## Features
