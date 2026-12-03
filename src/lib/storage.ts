@@ -1,5 +1,6 @@
 import { mkdirSync } from "node:fs";
 import { createRequire } from "node:module";
+import os from "node:os";
 import path from "node:path";
 import type { ScanReport } from "./types";
 
@@ -30,9 +31,17 @@ function getDbPath(): string {
   if (process.env.SECLENS_DB_PATH?.trim()) {
     return process.env.SECLENS_DB_PATH.trim();
   }
-  const dir = path.join(process.cwd(), ".data");
-  mkdirSync(dir, { recursive: true });
-  return path.join(dir, "seclens.db");
+  const preferredDir = process.env.VERCEL
+    ? path.join(os.tmpdir(), "seclens-data")
+    : path.join(process.cwd(), ".data");
+  try {
+    mkdirSync(preferredDir, { recursive: true });
+    return path.join(preferredDir, "seclens.db");
+  } catch {
+    const fallbackDir = path.join(os.tmpdir(), "seclens-data");
+    mkdirSync(fallbackDir, { recursive: true });
+    return path.join(fallbackDir, "seclens.db");
+  }
 }
 
 function withDatabase<T>(fn: (db: SqliteDb) => T): T {

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { curlToTransaction } from "@/lib/curl-parser";
 import { parseHarJson, parseRawTransaction } from "@/lib/har-parser";
 import { probeLiveEndpoint } from "@/lib/live-probe";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { analyzeTransactions } from "@/lib/security-rules";
 import { saveScanReport } from "@/lib/storage";
 
@@ -41,6 +42,13 @@ const AnalyzeRequestSchema = z.discriminatedUnion("mode", [
 ]);
 
 export async function POST(request: Request) {
+  const rl = checkRateLimit(`analyze:${getClientIp(request)}`, 30);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: "Rate limit exceeded. Try again shortly." },
+      { status: 429, headers: { "Retry-After": String(rl.retryAfterSeconds) } }
+    );
+  }
   try {
     const body = await request.json();
     const parsedReq = AnalyzeRequestSchema.safeParse(body);

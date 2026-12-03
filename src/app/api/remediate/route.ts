@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { generateRemediation } from "@/lib/ai-remediation";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 const RemediateRequestSchema = z.object({
   framework: z.enum(["nextjs", "express", "nginx"]),
@@ -19,6 +20,13 @@ const RemediateRequestSchema = z.object({
 });
 
 export async function POST(request: Request) {
+  const rl = checkRateLimit(`remediate:${getClientIp(request)}`, 25);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: "Rate limit exceeded. Try again shortly." },
+      { status: 429, headers: { "Retry-After": String(rl.retryAfterSeconds) } }
+    );
+  }
   try {
     const body = await request.json();
     const parsed = RemediateRequestSchema.safeParse(body);
